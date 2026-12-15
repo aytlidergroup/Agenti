@@ -147,9 +147,7 @@
       gap: 8px;
     }
 
-    .gps-row input {
-      flex: 1;
-    }
+    .gps-row input { flex: 1; }
 
     .btn {
       border: 1px solid transparent;
@@ -268,49 +266,9 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 40;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      width: 100%;
-      max-width: 640px;
-      max-height: 85vh;
-      overflow-y: auto;
-      padding: 16px;
-    }
-
-    pre {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
-      border-radius: 9px;
-      font-size: 11.5px;
-      overflow-x: auto;
-      margin: 8px 0 0;
-    }
-
     @media (max-width: 768px) {
-      .grid-2, .grid-3 {
-        grid-template-columns: 1fr;
-      }
-      .gps-row {
-        flex-direction: column;
-      }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .gps-row { flex-direction: column; }
     }
   </style>
 </head>
@@ -421,14 +379,19 @@
       </div>
 
       <div id="managerContent" style="display: none;">
+        <div class="card" style="margin-bottom: 10px;">
+          <div class="field">
+            <label for="apiUrlInput">Google Apps Script Web App URL</label>
+            <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/AKfycbxL4dvM4mtDxw5lKkuRyP_4n6vbHcFVJMAceNUqPjGzJketlmCm3Quh6WqGa8FYP2gh2w/exec" />
+          </div>
+        </div>
+
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
             <strong>Vizitatori</strong>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <input type="text" id="newAgentInput" placeholder="Nume vizitator" style="width: 160px; padding: 6px 9px; font-size: 13px;" />
+              <input type="text" id="newAgentInput" placeholder="Nume vizitator" style="width: 170px; padding: 6px 9px; font-size: 13px;" />
               <button type="button" class="btn btn-secondary btn-sm" id="btnAddAgent">Adaugă</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnSheetConfig">Google Sheets</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnSyncQueue" id="btnSyncQueue">Sincronizează</button>
             </div>
           </div>
           <div id="agentsList" class="agents-list"></div>
@@ -477,153 +440,21 @@
     </section>
   </main>
 
-  <!-- GOOGLE SHEETS CONFIG MODAL -->
-  <div id="sheetModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <strong>Google Sheets Web App URL</strong>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal">Închide</button>
-      </div>
-      <div class="field" style="margin-bottom: 10px;">
-        <input type="text" id="webhookInput" placeholder="https://script.google.com/macros/s/AKfycbzMo1zgnH_lKcx1KWxshPhmgIe6ahJFh1ohFMsoZMjzFeZV1ftZp94Htfp4zkx3cZSoOQ/exec" />
-      </div>
-      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-        <button type="button" class="btn btn-primary btn-sm" id="btnSaveWebhook">Salvează URL</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnCopyCode">Copiază Script</button>
-      </div>
-      <label>Apps Script (Code.gs)</label>
-      <pre id="scriptCode">const HEADERS = [
-  'ID',
-  'Data si Ora',
-  'Data',
-  'Vizitator',
-  'Companie',
-  'Persoana Contact',
-  'GPS',
-  'Adresa Exacta',
-  'Vanzari Zilnice (kg)',
-  'Produse Vandute',
-  'Pret Achizitie',
-  'De La Cine Cumpara',
-  'Oferta Prezentata',
-  'Raspuns Client'
-];
-
-function sanitizeSheetName_(name) {
-  const clean = String(name || 'Vizitator')
-    .replace(/[\/?*[\]:]/g, ' ')
-    .trim()
-    .slice(0, 95);
-  return clean || 'Vizitator';
-}
-
-function getOrCreateVisitorSheet_(visitorName) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheetName = sanitizeSheetName_(visitorName);
-  let sheet = ss.getSheetByName(sheetName);
-  if (!sheet) {
-    sheet = ss.insertSheet(sheetName);
-    sheet.appendRow(HEADERS);
-  } else if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-  }
-  return sheet;
-}
-
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents || '{}');
-    const items = Array.isArray(body.visits) ? body.visits : (body.visit ? [body.visit] : []);
-    let inserted = 0;
-
-    items.forEach((v) => {
-      const sheet = getOrCreateVisitorSheet_(v.agent);
-      const existingIds = new Set(
-        sheet.getLastRow() > 1
-          ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().flat().map(String)
-          : []
-      );
-      const id = String(v.id || '');
-      if (id && existingIds.has(id)) return;
-
-      sheet.appendRow([
-        v.id || '',
-        v.timestamp || '',
-        v.dateOnly || '',
-        v.agent || '',
-        v.company || '',
-        v.contact || '',
-        v.gps || '',
-        v.address || '',
-        Number(v.dailyKg || 0),
-        v.soldProducts || '',
-        v.purchasePrice || '',
-        v.suppliers || '',
-        v.proposal || '',
-        v.customerResponse || ''
-      ]);
-      inserted++;
-    });
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, inserted }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doGet() {
-  return ContentService
-    .createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
-    </div>
-  </div>
-
   <div id="toast" class="toast"></div>
 
   <script>
     (function () {
-      const KEYS = {
-        VISITS: 'vm_simple_visits_v1',
-        QUEUE: 'vm_simple_queue_v1',
-        AGENTS: 'vm_simple_agents_v1',
-        WEBHOOK: 'vm_simple_webhook_v1',
-        AUTH: 'vm_simple_auth_v1'
-      };
-
-      const DEFAULT_AGENTS = ['Andrei Popescu', 'Elena Ionescu', 'Mihai Georgescu'];
-      const PIN = '1234';
+      const API_KEY = 'vm_gh_api_url_v1';
+      const PIN_EXPECTED = '1234';
 
       const state = {
-        authenticated: sessionStorage.getItem(KEYS.AUTH) === '1',
-        agents: loadJson(KEYS.AGENTS, DEFAULT_AGENTS),
-        visits: loadJson(KEYS.VISITS, []),
-        queue: loadJson(KEYS.QUEUE, []),
-        webhookUrl: localStorage.getItem(KEYS.WEBHOOK) || '',
+        apiUrl: localStorage.getItem(API_KEY) || '',
+        pin: '',
+        agents: ['Andrei Popescu', 'Elena Ionescu', 'Mihai Georgescu'],
         selectedAgent: null,
-        saving: false,
-        syncing: false
+        currentRows: [],
+        busy: false
       };
-
-      function loadJson(key, fallback) {
-        try {
-          const v = localStorage.getItem(key);
-          return v ? JSON.parse(v) : fallback;
-        } catch (_) {
-          return fallback;
-        }
-      }
-
-      function persist() {
-        localStorage.setItem(KEYS.AGENTS, JSON.stringify(state.agents));
-        localStorage.setItem(KEYS.VISITS, JSON.stringify(state.visits));
-        localStorage.setItem(KEYS.QUEUE, JSON.stringify(state.queue));
-        localStorage.setItem(KEYS.WEBHOOK, state.webhookUrl);
-      }
 
       function toast(msg) {
         const el = document.getElementById('toast');
@@ -633,17 +464,11 @@ function doGet() {
         toast._t = setTimeout(() => el.classList.remove('show'), 2200);
       }
 
-      function nowRo() {
+      function tickClock() {
         const d = new Date();
         const pad = (n) => String(n).padStart(2, '0');
-        return {
-          display: `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
-          dateOnly: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-        };
-      }
-
-      function tickClock() {
-        document.getElementById('liveDateTime').textContent = nowRo().display;
+        document.getElementById('liveDateTime').textContent =
+          `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
       }
 
       function renderSelect() {
@@ -659,6 +484,38 @@ function doGet() {
         if (prev && state.agents.includes(prev)) sel.value = prev;
       }
 
+      async function apiGet(params) {
+        if (!state.apiUrl) throw new Error('URL lipsă');
+        const qs = new URLSearchParams(params).toString();
+        const sep = state.apiUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${state.apiUrl}${sep}${qs}`);
+        return res.json();
+      }
+
+      async function apiPost(body) {
+        if (!state.apiUrl) throw new Error('URL lipsă');
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        return res.json();
+      }
+
+      async function loadAgents() {
+        if (!state.apiUrl) {
+          renderSelect();
+          return;
+        }
+        try {
+          const data = await apiGet({ action: 'agents' });
+          if (data && data.ok && Array.isArray(data.agents) && data.agents.length) {
+            state.agents = data.agents;
+          }
+        } catch (_) {}
+        renderSelect();
+      }
+
       function showTab(tab) {
         const isVisitor = tab === 'visitor';
         document.getElementById('viewVisitor').style.display = isVisitor ? '' : 'none';
@@ -666,119 +523,19 @@ function doGet() {
         document.getElementById('tabVisitor').classList.toggle('active', isVisitor);
         document.getElementById('tabManager').classList.toggle('active', !isVisitor);
 
-        if (!isVisitor) {
-          syncAuth();
-          if (state.authenticated) renderManager();
+        if (!isVisitor && state.pin) {
+          document.getElementById('apiUrlInput').value = state.apiUrl;
+          renderAgentsBar();
+          fetchSelectedAgentVisits();
         }
       }
 
-      function syncAuth() {
-        document.getElementById('authBox').style.display = state.authenticated ? 'none' : '';
-        document.getElementById('managerContent').style.display = state.authenticated ? '' : 'none';
-      }
-
-      async function syncToSheet(silent = false) {
-        if (!state.webhookUrl) {
-          if (!silent) {
-            document.getElementById('webhookInput').value = state.webhookUrl;
-            document.getElementById('sheetModal').classList.add('open');
-          }
-          return;
-        }
-        if (state.syncing || state.queue.length === 0) return;
-
-        state.syncing = true;
-        try {
-          await fetch(state.webhookUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ visits: state.queue })
-          });
-          state.queue = [];
-          persist();
-          if (!silent) toast('Salvat în Google Sheets.');
-        } catch (_) {
-          if (!silent) toast('Eroare la trimitere.');
-        } finally {
-          state.syncing = false;
-        }
-      }
-
-      function handleSaveVisit(e) {
-        e.preventDefault();
-        if (state.saving) return;
-
-        const agent = document.getElementById('agentSelect').value.trim();
-        const company = document.getElementById('companyName').value.trim();
-        const contact = document.getElementById('contactPerson').value.trim();
-        const address = document.getElementById('exactAddress').value.trim();
-
-        if (!agent || !company || !contact || !address) {
-          toast('Completați câmpurile obligatorii *.');
-          return;
-        }
-
-        state.saving = true;
-        const btn = document.getElementById('btnSaveVisit');
-        btn.disabled = true;
-
-        const stamp = nowRo();
-        const item = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          timestamp: stamp.display,
-          dateOnly: stamp.dateOnly,
-          agent,
-          company,
-          contact,
-          gps: document.getElementById('gpsCoords').value.trim(),
-          address,
-          dailyKg: parseFloat(document.getElementById('dailyKg').value) || 0,
-          soldProducts: document.getElementById('soldProducts').value.trim(),
-          purchasePrice: document.getElementById('purchasePrice').value.trim(),
-          suppliers: document.getElementById('suppliers').value.trim(),
-          proposal: document.getElementById('proposal').value.trim(),
-          customerResponse: document.getElementById('customerResponse').value.trim()
-        };
-
-        state.visits.unshift(item);
-        state.queue.push(item);
-        persist();
-
-        document.getElementById('visitForm').reset();
-        renderSelect();
-        document.getElementById('agentSelect').value = agent;
-        toast('Salvat.');
-
-        if (state.webhookUrl && navigator.onLine) {
-          syncToSheet(true);
-        }
-
-        state.saving = false;
-        btn.disabled = false;
-      }
-
-      function getRows() {
-        if (!state.selectedAgent) return [];
-        const from = document.getElementById('dateFrom').value || '';
-        const to = document.getElementById('dateTo').value || '';
-
-        return state.visits.filter((v) => {
-          if (v.agent !== state.selectedAgent) return false;
-          if (from && v.dateOnly < from) return false;
-          if (to && v.dateOnly > to) return false;
-          return true;
-        });
-      }
-
-      function renderManager() {
+      function renderAgentsBar() {
         const wrap = document.getElementById('agentsList');
         wrap.innerHTML = '';
-
         if (!state.selectedAgent && state.agents.length > 0) {
           state.selectedAgent = state.agents[0];
         }
-
         state.agents.forEach((name) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -786,20 +543,51 @@ function doGet() {
           btn.textContent = name;
           btn.addEventListener('click', () => {
             state.selectedAgent = name;
-            renderManager();
+            renderAgentsBar();
+            fetchSelectedAgentVisits();
           });
           wrap.appendChild(btn);
         });
+      }
 
-        const rows = getRows();
+      async function fetchSelectedAgentVisits() {
         const tbody = document.getElementById('visitsBody');
-        tbody.innerHTML = '';
-
-        if (rows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:18px;">-</td></tr>`;
+        if (!state.selectedAgent || !state.apiUrl) {
+          tbody.innerHTML = '';
           return;
         }
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:16px;">Se încarcă...</td></tr>`;
+        const from = document.getElementById('dateFrom').value || '';
+        const to = document.getElementById('dateTo').value || '';
 
+        try {
+          const data = await apiGet({
+            action: 'visits',
+            pin: state.pin,
+            agent: state.selectedAgent,
+            from,
+            to
+          });
+          if (!data || !data.ok) {
+            tbody.innerHTML = '';
+            toast((data && data.error) || 'Eroare.');
+            return;
+          }
+          state.currentRows = Array.isArray(data.visits) ? data.visits : [];
+          renderTable(state.currentRows);
+        } catch (_) {
+          tbody.innerHTML = '';
+          toast('Eroare la încărcare.');
+        }
+      }
+
+      function renderTable(rows) {
+        const tbody = document.getElementById('visitsBody');
+        tbody.innerHTML = '';
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#64748b;padding:16px;">-</td></tr>`;
+          return;
+        }
         rows.forEach((r) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
@@ -822,7 +610,7 @@ function doGet() {
 
       function exportExcel() {
         if (typeof XLSX === 'undefined') return;
-        const rows = getRows().map((r) => ({
+        const rows = state.currentRows.map((r) => ({
           'Data și Ora': r.timestamp,
           'Vizitator': r.agent,
           'Companie': r.company,
@@ -836,12 +624,10 @@ function doGet() {
           'Ofertă prezentată': r.proposal,
           'Răspuns client': r.customerResponse
         }));
-
         if (rows.length === 0) {
           toast('Nu există date.');
           return;
         }
-
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Vizite');
@@ -858,7 +644,6 @@ function doGet() {
 
       document.getElementById('tabVisitor').addEventListener('click', () => showTab('visitor'));
       document.getElementById('tabManager').addEventListener('click', () => showTab('manager'));
-      document.getElementById('visitForm').addEventListener('submit', handleSaveVisit);
 
       document.getElementById('btnGps').addEventListener('click', () => {
         if (!navigator.geolocation) return;
@@ -866,7 +651,8 @@ function doGet() {
         btn.disabled = true;
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            document.getElementById('gpsCoords').value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            document.getElementById('gpsCoords').value =
+              `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
             btn.disabled = false;
             toast('Locație salvată.');
           },
@@ -878,58 +664,118 @@ function doGet() {
         );
       });
 
-      document.getElementById('btnLogin').addEventListener('click', () => {
-        if (document.getElementById('pinInput').value.trim() === PIN) {
-          state.authenticated = true;
-          sessionStorage.setItem(KEYS.AUTH, '1');
-          document.getElementById('pinInput').value = '';
-          syncAuth();
-          renderManager();
-        } else {
-          toast('PIN incorect.');
+      document.getElementById('visitForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.busy) return;
+
+        if (!state.apiUrl) {
+          toast('Configurați URL-ul în Administrare.');
+          return;
+        }
+
+        const payload = {
+          action: 'saveVisit',
+          id: `V-${Date.now()}`,
+          agent: document.getElementById('agentSelect').value.trim(),
+          company: document.getElementById('companyName').value.trim(),
+          contact: document.getElementById('contactPerson').value.trim(),
+          gps: document.getElementById('gpsCoords').value.trim(),
+          address: document.getElementById('exactAddress').value.trim(),
+          dailyKg: parseFloat(document.getElementById('dailyKg').value) || 0,
+          soldProducts: document.getElementById('soldProducts').value.trim(),
+          purchasePrice: document.getElementById('purchasePrice').value.trim(),
+          suppliers: document.getElementById('suppliers').value.trim(),
+          proposal: document.getElementById('proposal').value.trim(),
+          customerResponse: document.getElementById('customerResponse').value.trim()
+        };
+
+        if (!payload.agent || !payload.company || !payload.contact || !payload.address) {
+          toast('Completați câmpurile obligatorii *.');
+          return;
+        }
+
+        state.busy = true;
+        const btn = document.getElementById('btnSaveVisit');
+        btn.disabled = true;
+
+        try {
+          const data = await apiPost(payload);
+          if (!data || !data.ok) {
+            toast((data && data.error) || 'Eroare la salvare.');
+          } else {
+            const keptAgent = payload.agent;
+            document.getElementById('visitForm').reset();
+            renderSelect();
+            document.getElementById('agentSelect').value = keptAgent;
+            toast('Salvat.');
+          }
+        } catch (_) {
+          toast('Eroare la trimitere.');
+        } finally {
+          state.busy = false;
+          btn.disabled = false;
         }
       });
 
-      document.getElementById('btnAddAgent').addEventListener('click', () => {
-        const inp = document.getElementById('newAgentInput');
-        const name = inp.value.trim();
-        if (!name || state.agents.includes(name)) return;
-        state.agents.push(name);
-        state.selectedAgent = name;
-        persist();
-        inp.value = '';
-        renderSelect();
-        renderManager();
+      document.getElementById('btnLogin').addEventListener('click', async () => {
+        const pin = document.getElementById('pinInput').value.trim();
+        if (pin !== PIN_EXPECTED) {
+          toast('PIN incorect.');
+          return;
+        }
+        state.pin = pin;
+        document.getElementById('pinInput').value = '';
+        document.getElementById('authBox').style.display = 'none';
+        document.getElementById('managerContent').style.display = '';
+        document.getElementById('apiUrlInput').value = state.apiUrl;
+        await loadAgents();
+        renderAgentsBar();
+        fetchSelectedAgentVisits();
       });
 
-      document.getElementById('dateFrom').addEventListener('change', renderManager);
-      document.getElementById('dateTo').addEventListener('change', renderManager);
-      document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
-      document.getElementById('btnSyncQueue').addEventListener('click', () => syncToSheet(false));
-
-      document.getElementById('btnSheetConfig').addEventListener('click', () => {
-        document.getElementById('webhookInput').value = state.webhookUrl;
-        document.getElementById('sheetModal').classList.add('open');
-      });
-      document.getElementById('btnCloseModal').addEventListener('click', () => {
-        document.getElementById('sheetModal').classList.remove('open');
-      });
-      document.getElementById('btnSaveWebhook').addEventListener('click', () => {
-        state.webhookUrl = document.getElementById('webhookInput').value.trim();
-        persist();
-        document.getElementById('sheetModal').classList.remove('open');
+      document.getElementById('apiUrlInput').addEventListener('change', async (e) => {
+        state.apiUrl = e.target.value.trim();
+        localStorage.setItem(API_KEY, state.apiUrl);
+        await loadAgents();
+        renderAgentsBar();
+        fetchSelectedAgentVisits();
         toast('Salvat.');
       });
-      document.getElementById('btnCopyCode').addEventListener('click', async () => {
+
+      document.getElementById('btnAddAgent').addEventListener('click', async () => {
+        const inp = document.getElementById('newAgentInput');
+        const name = inp.value.trim();
+        if (!name || !state.apiUrl) return;
+        const btn = document.getElementById('btnAddAgent');
+        btn.disabled = true;
+
         try {
-          await navigator.clipboard.writeText(document.getElementById('scriptCode').textContent);
-          toast('Copiat.');
-        } catch (_) {}
+          const data = await apiPost({ action: 'addAgent', pin: state.pin, name });
+          if (data && data.ok) {
+            inp.value = '';
+            state.agents = Array.isArray(data.agents) ? data.agents : state.agents;
+            state.selectedAgent = name;
+            renderSelect();
+            renderAgentsBar();
+            fetchSelectedAgentVisits();
+            toast('Adăugat.');
+          } else {
+            toast((data && data.error) || 'Eroare.');
+          }
+        } catch (_) {
+          toast('Eroare.');
+        } finally {
+          btn.disabled = false;
+        }
       });
 
-      renderSelect();
+      document.getElementById('dateFrom').addEventListener('change', fetchSelectedAgentVisits);
+      document.getElementById('dateTo').addEventListener('change', fetchSelectedAgentVisits);
+      document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+
       tickClock();
       setInterval(tickClock, 1000);
+      loadAgents();
     })();
   </script>
 </body>
