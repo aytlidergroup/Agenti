@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vizite Magazine</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="config.js"></script>
   <style>
     :root {
       --bg: #f4f6fa;
@@ -437,10 +438,11 @@
 
   <script>
     (function () {
-      const PIN_EXPECTED = '1234';
+      const cfg = window.APP_CONFIG || {};
+      const API_URL = String(cfg.API_URL || '').trim();
+      const PIN_EXPECTED = String(cfg.PIN || '1234').trim();
 
       const state = {
-        apiUrl: '',
         pin: '',
         agents: ['Andrei Popescu', 'Elena Ionescu', 'Mihai Georgescu'],
         selectedAgent: null,
@@ -477,16 +479,16 @@
       }
 
       async function apiGet(params) {
-        if (!state.apiUrl) throw new Error('URL lipsă');
+        if (!API_URL) throw new Error('API_URL lipsă în config.js');
         const qs = new URLSearchParams(params).toString();
-        const sep = state.apiUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${state.apiUrl}${sep}${qs}`);
+        const sep = API_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${API_URL}${sep}${qs}`);
         return res.json();
       }
 
       async function apiPost(body) {
-        if (!state.apiUrl) throw new Error('URL lipsă');
-        const res = await fetch(state.apiUrl, {
+        if (!API_URL) throw new Error('API_URL lipsă în config.js');
+        const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(body)
@@ -494,22 +496,15 @@
         return res.json();
       }
 
-      async function loadConfigAndAgents() {
+      async function loadAgents() {
+        if (!API_URL) {
+          renderSelect();
+          return;
+        }
         try {
-          const scriptSrc = document.currentScript && document.currentScript.src;
-          if (scriptSrc) {
-            const urlObj = new URL(scriptSrc);
-            const backendUrl = urlObj.searchParams.get('api');
-            if (backendUrl) state.apiUrl = backendUrl;
-          }
-          if (!state.apiUrl && window.WEB_APP_URL) {
-            state.apiUrl = String(window.WEB_APP_URL);
-          }
-          if (state.apiUrl) {
-            const data = await apiGet({ action: 'agents' });
-            if (data && data.ok && Array.isArray(data.agents) && data.agents.length) {
-              state.agents = data.agents;
-            }
+          const data = await apiGet({ action: 'agents' });
+          if (data && data.ok && Array.isArray(data.agents) && data.agents.length) {
+            state.agents = data.agents;
           }
         } catch (_) {}
         renderSelect();
@@ -550,7 +545,7 @@
 
       async function fetchSelectedAgentVisits() {
         const tbody = document.getElementById('visitsBody');
-        if (!state.selectedAgent || !state.apiUrl) {
+        if (!state.selectedAgent || !API_URL) {
           tbody.innerHTML = '';
           return;
         }
@@ -666,8 +661,8 @@
         e.preventDefault();
         if (state.busy) return;
 
-        if (!state.apiUrl) {
-          toast('WEB_APP_URL nu este setat în Code.gs');
+        if (!API_URL) {
+          toast('API_URL lipsă în config.js');
           return;
         }
 
@@ -715,7 +710,7 @@
         }
       });
 
-      document.getElementById('btnLogin').addEventListener('click', async () => {
+      document.getElementById('btnLogin').addEventListener('click', () => {
         const pin = document.getElementById('pinInput').value.trim();
         if (pin !== PIN_EXPECTED) {
           toast('PIN incorect.');
@@ -725,7 +720,6 @@
         document.getElementById('pinInput').value = '';
         document.getElementById('authBox').style.display = 'none';
         document.getElementById('managerContent').style.display = '';
-        await loadConfigAndAgents();
         renderAgentsBar();
         fetchSelectedAgentVisits();
       });
@@ -733,7 +727,7 @@
       document.getElementById('btnAddAgent').addEventListener('click', async () => {
         const inp = document.getElementById('newAgentInput');
         const name = inp.value.trim();
-        if (!name || !state.apiUrl) return;
+        if (!name || !API_URL) return;
         const btn = document.getElementById('btnAddAgent');
         btn.disabled = true;
 
@@ -763,7 +757,7 @@
 
       tickClock();
       setInterval(tickClock, 1000);
-      loadConfigAndAgents();
+      loadAgents();
     })();
   </script>
 </body>
