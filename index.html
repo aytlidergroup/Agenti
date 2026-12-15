@@ -2,37 +2,61 @@
 <html lang="ro">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Vizite Magazine</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="config.js"></script>
   <style>
     :root {
-      --bg: #f4f6fa;
-      --surface: #ffffff;
+      --bg-mesh-1: #dbeafe;
+      --bg-mesh-2: #e0e7ff;
+      --bg-mesh-3: #f0fdf4;
+      --bg-base: #eef2ff;
+      --glass-bg: rgba(255, 255, 255, 0.62);
+      --glass-bg-strong: rgba(255, 255, 255, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
       --ink: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --primary-soft: #eff6ff;
-      --radius: 12px;
+      --muted: #475569;
+      --border: rgba(148, 163, 184, 0.28);
+      --primary: #007aff;
+      --primary-hover: #0062cc;
+      --primary-soft: rgba(0, 122, 255, 0.14);
+      --radius: 20px;
+      --radius-sm: 14px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-mesh-1) 0%, transparent 45%),
+        radial-gradient(circle at 88% 15%, var(--bg-mesh-2) 0%, transparent 48%),
+        radial-gradient(circle at 50% 95%, var(--bg-mesh-3) 0%, transparent 52%);
+      background-attachment: fixed;
       color: var(--ink);
       line-height: 1.45;
-      padding-bottom: 32px;
+      padding-bottom: 44px;
+      min-height: 100vh;
     }
 
     header {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.08);
       position: sticky;
       top: 0;
       z-index: 20;
@@ -51,67 +75,81 @@
 
     .title {
       margin: 0;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .tabs {
       display: flex;
       gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.6);
     }
 
     .tab-btn {
-      border: 1px solid var(--border);
-      background: #fff;
+      border: 1px solid transparent;
+      background: transparent;
       color: var(--ink);
-      padding: 8px 14px;
-      border-radius: 9px;
+      padding: 7px 15px;
+      border-radius: 11px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.2s ease;
     }
 
     .tab-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
+      background: var(--glass-bg-strong);
+      border-color: rgba(255, 255, 255, 0.9);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
 
     .container {
       max-width: 1120px;
-      margin: 16px auto 0;
+      margin: 18px auto 0;
       padding: 0 16px;
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
       border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
 
     label {
       font-size: 13px;
       font-weight: 600;
+      color: #1e293b;
     }
 
     input[type="text"],
@@ -121,26 +159,45 @@
     select,
     textarea {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      font-size: 14px;
+      padding: 11px 13px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: var(--radius-sm);
+      font-size: 16px;
       color: var(--ink);
-      background: #fff;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.92);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.14);
     }
 
     textarea {
-      min-height: 70px;
+      min-height: 76px;
       resize: vertical;
     }
 
     .auto-box {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: #f8fafc;
-      font-size: 13px;
+      padding: 11px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: var(--radius-sm);
+      background: rgba(248, 250, 252, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 14px;
       font-weight: 600;
+      color: #1e293b;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
     }
 
     .gps-row {
@@ -151,13 +208,19 @@
     .gps-row input { flex: 1; }
 
     .btn {
-      border: 1px solid transparent;
-      border-radius: 9px;
-      padding: 10px 14px;
-      font-size: 13.5px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      transition: all 0.18s ease;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
     }
 
     .btn:disabled {
@@ -166,30 +229,39 @@
     }
 
     .btn-primary {
-      background: var(--primary);
+      background: linear-gradient(180deg, #1a88ff 0%, #007aff 100%);
+      border-color: rgba(255, 255, 255, 0.45);
       color: #fff;
+      box-shadow: 0 8px 20px -4px rgba(0, 122, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
+      background: linear-gradient(180deg, #0b7cf5 0%, #0062cc 100%);
     }
 
     .btn-secondary {
-      background: #f8fafc;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--ink);
-      border-color: var(--border);
+      border-color: rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.92);
     }
 
     .btn-sm {
-      padding: 7px 11px;
-      font-size: 12.5px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 11px;
     }
 
     .actions {
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
-      margin-top: 14px;
+      gap: 10px;
+      margin-top: 16px;
     }
 
     .agents-list {
@@ -199,45 +271,59 @@
     }
 
     .agent-btn {
-      border: 1px solid var(--border);
-      background: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--ink);
-      padding: 9px 14px;
-      border-radius: 9px;
+      padding: 9px 15px;
+      border-radius: 12px;
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
 
     .agent-btn.active {
       background: var(--primary-soft);
-      border-color: var(--primary);
+      border-color: rgba(0, 122, 255, 0.55);
       color: var(--primary);
+      box-shadow: 0 6px 16px -4px rgba(0, 122, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .agent-manage-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
     .table-wrap {
       width: 100%;
       overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
-      background: #fff;
+      background: transparent;
     }
 
     th, td {
-      padding: 9px 11px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: top;
     }
 
     th {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.78);
       font-weight: 700;
       white-space: nowrap;
     }
@@ -248,18 +334,23 @@
 
     .toast {
       position: fixed;
-      bottom: 18px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%) translateY(16px);
-      background: #0f172a;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: #fff;
-      padding: 9px 15px;
-      border-radius: 9px;
-      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.2s ease;
+      transition: all 0.22s ease;
       z-index: 50;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
     }
 
     .toast.show {
@@ -372,7 +463,7 @@
     <!-- MANAGER SECTION -->
     <section id="viewManager" style="display: none;">
       <div id="authBox" class="card" style="max-width: 380px; margin: 24px auto;">
-        <div class="field" style="margin-bottom: 10px;">
+        <div class="field" style="margin-bottom: 12px;">
           <label for="pinInput">PIN</label>
           <input type="password" id="pinInput" />
         </div>
@@ -381,11 +472,13 @@
 
       <div id="managerContent" style="display: none;">
         <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
             <strong>Vizitatori</strong>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <input type="text" id="newAgentInput" placeholder="Nume vizitator" style="width: 170px; padding: 6px 9px; font-size: 13px;" />
+            <div class="agent-manage-bar">
+              <input type="text" id="newAgentInput" placeholder="Nume vizitator nou" style="width: 165px; padding: 7px 10px; font-size: 14px;" />
               <button type="button" class="btn btn-secondary btn-sm" id="btnAddAgent">Adaugă</button>
+              <input type="text" id="editAgentInput" placeholder="Nume nou pentru editare" style="width: 175px; padding: 7px 10px; font-size: 14px;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btnEditAgent">Editează</button>
             </div>
           </div>
           <div id="agentsList" class="agents-list"></div>
@@ -523,6 +616,13 @@
         }
       }
 
+      function syncEditInput() {
+        const editInp = document.getElementById("editAgentInput");
+        if (editInp && state.selectedAgent) {
+          editInp.value = state.selectedAgent;
+        }
+      }
+
       function renderAgentsBar() {
         const wrap = document.getElementById("agentsList");
         wrap.innerHTML = "";
@@ -536,11 +636,13 @@
           btn.textContent = name;
           btn.addEventListener("click", () => {
             state.selectedAgent = name;
+            syncEditInput();
             renderAgentsBar();
             fetchSelectedAgentVisits();
           });
           wrap.appendChild(btn);
         });
+        syncEditInput();
       }
 
       async function fetchSelectedAgentVisits() {
@@ -751,6 +853,41 @@
         }
       });
 
+      document.getElementById("btnEditAgent").addEventListener("click", async () => {
+        const oldName = state.selectedAgent;
+        const inp = document.getElementById("editAgentInput");
+        const newName = inp.value.trim();
+        if (!oldName || !newName || !API_URL) return;
+        if (oldName === newName) return;
+
+        const btn = document.getElementById("btnEditAgent");
+        btn.disabled = true;
+
+        try {
+          const data = await apiPost({
+            action: "editAgent",
+            pin: state.pin,
+            oldName,
+            newName
+          });
+          if (data && data.ok) {
+            state.agents = Array.isArray(data.agents) ? data.agents : state.agents;
+            state.selectedAgent = newName;
+            renderSelect();
+            document.getElementById("agentSelect").value = newName;
+            renderAgentsBar();
+            fetchSelectedAgentVisits();
+            toast("Editat.");
+          } else {
+            toast((data && data.error) || "Eroare.");
+          }
+        } catch (_) {
+          toast("Eroare.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       document.getElementById("dateFrom").addEventListener("change", fetchSelectedAgentVisits);
       document.getElementById("dateTo").addEventListener("change", fetchSelectedAgentVisits);
       document.getElementById("btnExportExcel").addEventListener("click", exportExcel);
@@ -761,4 +898,4 @@
     })();
   </script>
 </body>
-</html> 
+</html>
