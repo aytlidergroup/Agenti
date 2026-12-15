@@ -379,13 +379,6 @@
       </div>
 
       <div id="managerContent" style="display: none;">
-        <div class="card" style="margin-bottom: 10px;">
-          <div class="field">
-            <label for="apiUrlInput">Google Apps Script Web App URL</label>
-            <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/AKfycbxL4dvM4mtDxw5lKkuRyP_4n6vbHcFVJMAceNUqPjGzJketlmCm3Quh6WqGa8FYP2gh2w/exec" />
-          </div>
-        </div>
-
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
             <strong>Vizitatori</strong>
@@ -444,11 +437,10 @@
 
   <script>
     (function () {
-      const API_KEY = 'vm_gh_api_url_v1';
       const PIN_EXPECTED = '1234';
 
       const state = {
-        apiUrl: localStorage.getItem(API_KEY) || '',
+        apiUrl: '',
         pin: '',
         agents: ['Andrei Popescu', 'Elena Ionescu', 'Mihai Georgescu'],
         selectedAgent: null,
@@ -502,15 +494,22 @@
         return res.json();
       }
 
-      async function loadAgents() {
-        if (!state.apiUrl) {
-          renderSelect();
-          return;
-        }
+      async function loadConfigAndAgents() {
         try {
-          const data = await apiGet({ action: 'agents' });
-          if (data && data.ok && Array.isArray(data.agents) && data.agents.length) {
-            state.agents = data.agents;
+          const scriptSrc = document.currentScript && document.currentScript.src;
+          if (scriptSrc) {
+            const urlObj = new URL(scriptSrc);
+            const backendUrl = urlObj.searchParams.get('api');
+            if (backendUrl) state.apiUrl = backendUrl;
+          }
+          if (!state.apiUrl && window.WEB_APP_URL) {
+            state.apiUrl = String(window.WEB_APP_URL);
+          }
+          if (state.apiUrl) {
+            const data = await apiGet({ action: 'agents' });
+            if (data && data.ok && Array.isArray(data.agents) && data.agents.length) {
+              state.agents = data.agents;
+            }
           }
         } catch (_) {}
         renderSelect();
@@ -524,7 +523,6 @@
         document.getElementById('tabManager').classList.toggle('active', !isVisitor);
 
         if (!isVisitor && state.pin) {
-          document.getElementById('apiUrlInput').value = state.apiUrl;
           renderAgentsBar();
           fetchSelectedAgentVisits();
         }
@@ -669,7 +667,7 @@
         if (state.busy) return;
 
         if (!state.apiUrl) {
-          toast('Configurați URL-ul în Administrare.');
+          toast('WEB_APP_URL nu este setat în Code.gs');
           return;
         }
 
@@ -727,19 +725,9 @@
         document.getElementById('pinInput').value = '';
         document.getElementById('authBox').style.display = 'none';
         document.getElementById('managerContent').style.display = '';
-        document.getElementById('apiUrlInput').value = state.apiUrl;
-        await loadAgents();
+        await loadConfigAndAgents();
         renderAgentsBar();
         fetchSelectedAgentVisits();
-      });
-
-      document.getElementById('apiUrlInput').addEventListener('change', async (e) => {
-        state.apiUrl = e.target.value.trim();
-        localStorage.setItem(API_KEY, state.apiUrl);
-        await loadAgents();
-        renderAgentsBar();
-        fetchSelectedAgentVisits();
-        toast('Salvat.');
       });
 
       document.getElementById('btnAddAgent').addEventListener('click', async () => {
@@ -775,7 +763,7 @@
 
       tickClock();
       setInterval(tickClock, 1000);
-      loadAgents();
+      loadConfigAndAgents();
     })();
   </script>
 </body>
