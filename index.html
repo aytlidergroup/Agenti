@@ -373,7 +373,44 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    .product-item-row {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1.2fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+    }
+
+    .btn-remove-row {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      color: #dc2626;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      height: 43px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-remove-row:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-remove-row:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
     @media (max-width: 768px) {
+      .product-item-row { grid-template-columns: 1fr; }
+      .btn-remove-row { width: 100%; height: 38px; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .gps-row { flex-direction: column; }
     }
@@ -435,26 +472,16 @@
         </div>
 
         <div class="card">
-          <div class="grid-2">
-            <div class="field">
-              <label for="dailyKg">Vânzări zilnice (kg / zi)</label>
-              <input type="number" id="dailyKg" min="0" step="0.01" />
-            </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+            <strong>Produse, prețuri și vânzări zilnice</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddProductRow">+ Adaugă produs</button>
+          </div>
 
-            <div class="field">
-              <label for="purchasePrice">Preț de achiziție</label>
-              <input type="text" id="purchasePrice" />
-            </div>
+          <div id="productItemsList" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;"></div>
 
-            <div class="field">
-              <label for="soldProducts">Produse vândute</label>
-              <textarea id="soldProducts"></textarea>
-            </div>
-
-            <div class="field">
-              <label for="suppliers">De la cine cumpără</label>
-              <textarea id="suppliers"></textarea>
-            </div>
+          <div class="field">
+            <label for="suppliers">De la cine cumpără</label>
+            <textarea id="suppliers"></textarea>
           </div>
         </div>
 
@@ -469,11 +496,6 @@
               <label for="customerResponse">Răspuns client</label>
               <textarea id="customerResponse"></textarea>
             </div>
-          </div>
-
-          <div class="field" style="margin-top: 14px;">
-            <label for="whatsappTarget">Număr WhatsApp destinație (cu prefix țară, ex: 407xxxxxxxx)</label>
-            <input type="tel" id="whatsappTarget" placeholder="Ex: 40712345678 (gol = implicit)" />
           </div>
 
           <div class="actions">
@@ -557,6 +579,7 @@
       const cfg = (typeof APP_CONFIG !== "undefined" && APP_CONFIG) || window.APP_CONFIG || {};
       const API_URL = String(cfg.API_URL || "").trim();
       const PIN_EXPECTED = String(cfg.PIN || "1234").trim();
+      const WHATSAPP_NUMBER = String(cfg.WHATSAPP_NUMBER || "").trim();
 
       const state = {
         pin: "",
@@ -592,6 +615,67 @@
           sel.appendChild(opt);
         });
         if (prev && state.agents.includes(prev)) sel.value = prev;
+      }
+
+      function updateProductRemoveButtons() {
+        const rows = document.querySelectorAll("#productItemsList .product-item-row");
+        rows.forEach((row) => {
+          const delBtn = row.querySelector(".btn-remove-row");
+          if (delBtn) delBtn.disabled = rows.length <= 1;
+        });
+      }
+
+      function addProductRow(initial = {}) {
+        const list = document.getElementById("productItemsList");
+        const idx = list.children.length + 1;
+        const row = document.createElement("div");
+        row.className = "product-item-row";
+        row.innerHTML = `
+          <div class="field">
+            <label>Produs ${idx}</label>
+            <input type="text" class="prod-name" placeholder="Ex: Carne vită" value="${esc(initial.product || "")}" />
+          </div>
+          <div class="field">
+            <label>Preț achiziție</label>
+            <input type="text" class="prod-price" placeholder="Ex: 28 lei/kg" value="${esc(initial.price || "")}" />
+          </div>
+          <div class="field">
+            <label>Vânzări (kg / zi)</label>
+            <input type="number" class="prod-kg" min="0" step="0.01" placeholder="0" value="${esc(initial.kg || "")}" />
+          </div>
+          <button type="button" class="btn-remove-row" title="Șterge rândul">✕</button>
+        `;
+        row.querySelector(".btn-remove-row").addEventListener("click", () => {
+          if (list.children.length > 1) {
+            row.remove();
+            document.querySelectorAll("#productItemsList .product-item-row").forEach((r, i) => {
+              const lbl = r.querySelector(".field label");
+              if (lbl) lbl.textContent = `Produs ${i + 1}`;
+            });
+            updateProductRemoveButtons();
+          }
+        });
+        list.appendChild(row);
+        updateProductRemoveButtons();
+      }
+
+      function resetProductRows() {
+        const list = document.getElementById("productItemsList");
+        list.innerHTML = "";
+        addProductRow();
+      }
+
+      function collectProductItems() {
+        const rows = Array.from(document.querySelectorAll("#productItemsList .product-item-row"));
+        return rows
+          .map((row) => {
+            const product = row.querySelector(".prod-name").value.trim();
+            const price = row.querySelector(".prod-price").value.trim();
+            const kgRaw = row.querySelector(".prod-kg").value.trim();
+            const kg = parseFloat(kgRaw) || 0;
+            return { product, price, kgRaw, kg };
+          })
+          .filter((item) => item.product || item.price || item.kgRaw);
       }
 
       async function apiGet(params) {
@@ -782,8 +866,6 @@
         );
       });
 
-      const DEFAULT_WHATSAPP_NUMBER = "40712345678"; // <-- Puneți aici numărul dvs. de WhatsApp (cu prefix țară, fără +)
-
       function normalizeWhatsAppPhone(raw) {
         let clean = String(raw || "").replace(/\D/g, "");
         if (clean.startsWith("00")) clean = clean.slice(2);
@@ -792,7 +874,16 @@
         return clean;
       }
 
-      function buildVisitWhatsAppMessage(payload) {
+      function buildVisitWhatsAppMessage(payload, items) {
+        const productsBlock = items.length
+          ? items
+              .map(
+                (it, i) =>
+                  `  ${i + 1}. ${it.product || "-"} | Preț: ${it.price || "-"} | Vânzări: ${it.kg || 0} kg/zi`
+              )
+              .join("\n")
+          : "  -";
+
         return [
           "📋 *Vizită nouă salvată*",
           "-------------------",
@@ -801,28 +892,30 @@
           `• *Contact:* ${payload.contact || "-"}`,
           `• *GPS:* ${payload.gps || "-"}`,
           `• *Adresă exactă:* ${payload.address || "-"}`,
-          `• *Vânzări zilnice (kg/zi):* ${payload.dailyKg || 0}`,
-          `• *Produse vândute:* ${payload.soldProducts || "-"}`,
-          `• *Preț achiziție:* ${payload.purchasePrice || "-"}`,
+          `• *Total vânzări zilnice:* ${payload.dailyKg || 0} kg/zi`,
+          "• *Produse & Prețuri:*",
+          productsBlock,
           `• *De la cine cumpără:* ${payload.suppliers || "-"}`,
           `• *Ofertă prezentată:* ${payload.proposal || "-"}`,
           `• *Răspuns client:* ${payload.customerResponse || "-"}`
         ].join("\n");
       }
 
-      function openWhatsAppWithVisit(payload, customPhone) {
-        const targetPhone = normalizeWhatsAppPhone(customPhone || DEFAULT_WHATSAPP_NUMBER);
+      function openWhatsAppWithVisit(payload, items) {
+        const targetPhone = normalizeWhatsAppPhone(WHATSAPP_NUMBER);
         if (!targetPhone) {
-          toast("Numărul de WhatsApp nu este setat.");
+          toast("WHATSAPP_NUMBER lipsă în config.js");
           return;
         }
-        const text = encodeURIComponent(buildVisitWhatsAppMessage(payload));
+        const text = encodeURIComponent(buildVisitWhatsAppMessage(payload, items));
         const waUrl = `https://wa.me/${targetPhone}?text=${text}`;
         const win = window.open(waUrl, "_blank");
         if (!win) {
           window.location.href = waUrl;
         }
       }
+
+      document.getElementById("btnAddProductRow").addEventListener("click", () => addProductRow());
 
       document.getElementById("visitForm").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -833,6 +926,18 @@
           return;
         }
 
+        const items = collectProductItems();
+        const totalDailyKg = Number(
+          items.reduce((sum, it) => sum + (it.kg || 0), 0).toFixed(2)
+        );
+        const soldProductsSummary = items
+          .map((it) => `${it.product || "-"} (${it.kg || 0} kg/zi)`)
+          .join("; ");
+        const purchasePriceSummary = items
+          .map((it) => (it.product ? `${it.product}: ${it.price || "-"}` : it.price))
+          .filter(Boolean)
+          .join("; ");
+
         const payload = {
           action: "saveVisit",
           id: `V-${Date.now()}`,
@@ -841,9 +946,10 @@
           contact: document.getElementById("contactPerson").value.trim(),
           gps: document.getElementById("gpsCoords").value.trim(),
           address: document.getElementById("exactAddress").value.trim(),
-          dailyKg: parseFloat(document.getElementById("dailyKg").value) || 0,
-          soldProducts: document.getElementById("soldProducts").value.trim(),
-          purchasePrice: document.getElementById("purchasePrice").value.trim(),
+          dailyKg: totalDailyKg,
+          soldProducts: soldProductsSummary,
+          purchasePrice: purchasePriceSummary,
+          productsDetail: items.map(({ product, price, kg }) => ({ product, price, kg })),
           suppliers: document.getElementById("suppliers").value.trim(),
           proposal: document.getElementById("proposal").value.trim(),
           customerResponse: document.getElementById("customerResponse").value.trim()
@@ -863,16 +969,13 @@
           if (!data || !data.ok) {
             toast((data && data.error) || "Eroare la salvare.");
           } else {
-            const customPhone = document.getElementById("whatsappTarget").value.trim();
             const keptAgent = payload.agent;
             document.getElementById("visitForm").reset();
+            resetProductRows();
             renderSelect();
             document.getElementById("agentSelect").value = keptAgent;
-            if (customPhone) {
-              document.getElementById("whatsappTarget").value = customPhone;
-            }
             toast("Salvat.");
-            openWhatsAppWithVisit(payload, customPhone);
+            openWhatsAppWithVisit(payload, items);
           }
         } catch (_) {
           toast("Eroare la trimitere.");
@@ -964,6 +1067,7 @@
 
       tickClock();
       setInterval(tickClock, 1000);
+      resetProductRows();
       loadAgents();
     })();
   </script>
